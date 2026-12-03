@@ -30,9 +30,13 @@ Executed `.venv\Scripts\python.exe -m pytest -v` from `backend/`:
 - **Inference Latency:** `78.17 ms` avg (`29.18 ms` min, `2558.94 ms` initial model warmup max)
 - **Total Detections:** `301` (`car`: `214`, `truck`: `52`, `bus`: `35`)
 
-### Detection + SORT Tracking + HSV Colour + Line Crossing (`color_classification/run_color_demo.py`, 300 frames on `traffic.mp4`)
-- **Effective FPS:** `19.87` FPS (`15.095s` wall time)
-- **Unique Line-Crossing Vehicles Counted:** `9` (`car`: `7`, `truck`: `2`; `exit`: `9`; `white`: `6`, `gray`: `3`; zero duplicate track IDs)
+### Detection + SORT Tracking + HSV Colour + Line Crossing (`color_classification/run_color_demo.py`)
+- **`traffic.mp4` (300 frames, `1024x576`, `25 fps`):**
+  - `19.87` effective FPS (`15.095s`), `9` unique vehicles (`car`: `7`, `truck`: `2`; `exit`: `9`; `white`: `6`, `gray`: `3`)
+- **`traffic_2.mp4` (309 frames, `1024x576`, `29.78 fps`):**
+  - `13.8` effective FPS (`22.397s`), `9` unique vehicles (`car`: `9`; `entry`: `9`; `blue`: `5`, `white`: `4`)
+- **`traffic_3.mp4` (300 frames, `854x480`, `29.97 fps`):**
+  - `10.97` effective FPS (`27.34s`), `15` unique vehicles (`car`: `15`; `entry`: `5`, `exit`: `10`; `blue`: `7`, `gray`: `4`, `red`: `3`, `black`: `1`)
 
 ---
 

@@ -78,3 +78,49 @@ def test_video_ingestion_manager_reports_missing_ffmpeg_or_unreachable_rtsp(
         assert False, "Expected AppError for missing source file"
     except Exception as exc:
         assert getattr(exc, "code", None) == "source_file_missing"
+
+
+def test_sync_sample_videos_and_switch_streams(tmp_path: Path):
+    get_database_manager().configure(None)
+    stream_service = get_stream_service()
+    stream_service.clear()
+
+    (tmp_path / "traffic_2.mp4").write_bytes(b"mp4-two")
+    (tmp_path / "traffic_3.mp4").write_bytes(b"mp4-three")
+    (tmp_path / "ignore.txt").write_text("not a video", encoding="utf-8")
+
+    settings = Settings(
+        app_env="test",
+        database_url=None,
+        postgres_password=None,
+        video_samples_dir=str(tmp_path),
+    )
+    stream_service._samples_dir = str(tmp_path)  # noqa: SLF001
+    app = create_app(settings=settings)
+
+    try:
+        with TestClient(app) as client:
+            sync_res = client.post("/api/streams/sync-samples")
+            assert sync_res.status_code == 200
+            body = sync_res.json()
+            assert body["total"] == 2
+            ids = [s["id"] for s in body["items"]]
+            assert ids == ["traffic_2", "traffic_3"]
+
+            # Idempotent on repeated scan
+            assert client.post("/api/streams/sync-samples").json()["total"] == 2
+
+            # Start first video, then switch atomically to second video
+            assert client.post("/api/streams/traffic_2/start").status_code == 200
+            sw_res = client.post("/api/streams/traffic_3/switch")
+            assert sw_res.status_code == 200
+            assert sw_res.json()["stream"]["id"] == "traffic_3"
+            assert sw_res.json()["stream"]["status"] == "running"
+
+            listed = {s["id"]: s["status"] for s in client.get("/api/streams").json()["items"]}
+            assert listed["traffic_2"] == "stopped"
+            assert listed["traffic_3"] == "running"
+    finally:
+        stream_service.clear()
+        stream_service._samples_dir = "video/samples"  # noqa: SLF001
+        get_ingestion_manager().configure(enabled=False)

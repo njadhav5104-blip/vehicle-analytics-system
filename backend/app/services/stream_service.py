@@ -357,6 +357,60 @@ class StreamService:
             logger.info("Reconciled %d orphaned running stream(s) to stopped on startup.", reconciled)
         return reconciled
 
+    def sync_sample_videos(self) -> list[StreamResponse]:
+        """Auto-register any unregistered video files found in `video/samples/`."""
+        samples_dir = self._resolved_samples_dir()
+        existing = self.list_streams()
+        existing_uris = {s.source_uri for s in existing}
+        existing_ids = {s.id for s in existing}
+        added: list[StreamResponse] = []
+
+        for file_path in sorted(samples_dir.iterdir()):
+            if not file_path.is_file():
+                continue
+            if file_path.suffix.lower() not in ALLOWED_VIDEO_EXTENSIONS:
+                continue
+            try:
+                rel_uri = file_path.relative_to(PROJECT_ROOT).as_posix()
+            except ValueError:
+                rel_uri = str(file_path)
+            if rel_uri in existing_uris:
+                continue
+
+            base_slug = _slugify(file_path.stem)
+            candidate_id = base_slug
+            suffix = 2
+            while candidate_id in existing_ids:
+                candidate_id = f"{base_slug}-{suffix}"
+                suffix += 1
+
+            display_name = file_path.stem.replace("_", " ").replace("-", " ").title()
+            created = self.create_stream(
+                StreamCreate(
+                    id=candidate_id,
+                    name=display_name,
+                    source_type="file",
+                    source_uri=rel_uri,
+                )
+            )
+            existing_ids.add(created.id)
+            existing_uris.add(rel_uri)
+            added.append(created)
+        return added
+
+    def switch_stream(self, stream_id: str) -> tuple[StreamResponse, list[StreamResponse]]:
+        """Stop any other running streams and start `stream_id` cleanly."""
+        target = self.get_stream(stream_id)
+        stopped_streams: list[StreamResponse] = []
+        for stream in self.list_streams():
+            if stream.id != stream_id and stream.status == "running":
+                stopped_streams.append(self.stop_stream(stream.id))
+
+        if target.status == "running":
+            return self.get_stream(stream_id), stopped_streams
+        started = self.start_stream(stream_id)
+        return started, stopped_streams
+
     def clear(self) -> None:
         """Clear all streams (used in automated tests)."""
         if self._pipeline_manager:

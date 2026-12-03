@@ -77,6 +77,20 @@ export async function stopStream(streamId: string): Promise<StreamConfig> {
   return data.stream;
 }
 
+export async function switchStream(streamId: string): Promise<StreamConfig> {
+  const { data } = await apiClient.post<{ stream: StreamConfig; message: string }>(
+    `/api/streams/${encodeURIComponent(streamId)}/switch`
+  );
+  return data.stream;
+}
+
+export async function syncSampleStreams(): Promise<StreamConfig[]> {
+  const { data } = await apiClient.post<{ items: StreamConfig[]; total: number }>(
+    "/api/streams/sync-samples"
+  );
+  return data.items;
+}
+
 export async function fetchStreamStatus(streamId: string): Promise<StreamConnectionStatus> {
   const { data } = await apiClient.get<StreamConnectionStatus>(
     `/api/streams/${encodeURIComponent(streamId)}/status`

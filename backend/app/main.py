@@ -34,9 +34,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     get_pipeline_manager().configure(event_loop=asyncio.get_running_loop())
     if settings.app_env != "test":
         try:
-            get_stream_service().reconcile_stale_streams()
+            stream_service = get_stream_service()
+            stream_service.reconcile_stale_streams()
+            added = stream_service.sync_sample_videos()
+            if added:
+                logger.info("Auto-registered %d sample video stream(s).", len(added))
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Could not reconcile stale streams on startup: %s", exc)
+            logger.warning("Startup stream sync/reconciliation error: %s", exc)
     logger.info(
         "Starting %s v%s [env=%s, mode=%s]",
         settings.app_name,

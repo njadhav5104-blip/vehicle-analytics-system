@@ -31,6 +31,7 @@
 - [x] **Phase 9:** React + TypeScript + Vite + Recharts + Axios dashboard & Nginx container (`frontend`)
 - [x] **Phase 10:** Full 4-container E2E integration, WebSocket live updates, error handling & restart recovery (`20/20` pytest passing)
 - [x] **Phase 11:** Complete documentation (`README.md`, install/config, DB, API, Docker workflow, testing report, DeepStream notes) & clean Git repository
+- [x] **Multi-Video Extension:** Auto-discovery (`sync_sample_videos` / `POST /api/streams/sync-samples`) and atomic stream switching (`POST /api/streams/{id}/switch` + dashboard **Scan Videos** / **Switch & Start** controls) verified with `traffic.mp4`, `traffic_2.mp4`, and `traffic_3.mp4`.
 
 ---
 

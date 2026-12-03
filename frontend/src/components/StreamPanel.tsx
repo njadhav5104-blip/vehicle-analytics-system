@@ -10,6 +10,8 @@ interface StreamPanelProps {
   busyAction: boolean;
   onStart: (streamId: string) => Promise<void>;
   onStop: (streamId: string) => Promise<void>;
+  onSwitch: (streamId: string) => Promise<void>;
+  onSyncSamples: () => Promise<void>;
   onCreateRtsp: (payload: { name: string; source_uri: string }) => Promise<void>;
   onUploadMp4: (file: File, name: string) => Promise<void>;
 }
@@ -22,6 +24,8 @@ export function StreamPanel({
   busyAction,
   onStart,
   onStop,
+  onSwitch,
+  onSyncSamples,
   onCreateRtsp,
   onUploadMp4,
 }: StreamPanelProps) {
@@ -35,6 +39,7 @@ export function StreamPanel({
 
   const selectedStream = streams.find((s) => s.id === selectedStreamId) ?? null;
   const isRunning = selectedStream?.status === "running";
+  const anotherRunning = streams.some((s) => s.id !== selectedStreamId && s.status === "running");
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -59,13 +64,24 @@ export function StreamPanel({
             RTSP / MP4 feed with YOLO bounding boxes, tracking IDs & counting line
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => setShowAddForm((prev) => !prev)}
-        >
-          {showAddForm ? "Close Form" : "+ Add / Upload Source"}
-        </button>
+        <div className="btn-group">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={busyAction}
+            onClick={() => void onSyncSamples()}
+            title="Scan video/samples folder for new videos"
+          >
+            Scan Videos
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowAddForm((prev) => !prev)}
+          >
+            {showAddForm ? "Close Form" : "+ Add / Upload Source"}
+          </button>
+        </div>
       </div>
 
       {showAddForm && (
@@ -140,19 +156,35 @@ export function StreamPanel({
         </select>
 
         <div className="btn-group">
-          <button
-            type="button"
-            className="btn btn-success"
-            disabled={!selectedStream || isRunning || busyAction}
-            onClick={() => {
-              if (!selectedStream) return;
-              setMjpegError(false);
-              setFrameNonce(Date.now());
-              void onStart(selectedStream.id);
-            }}
-          >
-            Start Stream
-          </button>
+          {anotherRunning && !isRunning ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!selectedStream || busyAction}
+              onClick={() => {
+                if (!selectedStream) return;
+                setMjpegError(false);
+                setFrameNonce(Date.now());
+                void onSwitch(selectedStream.id);
+              }}
+            >
+              Switch & Start
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-success"
+              disabled={!selectedStream || isRunning || busyAction}
+              onClick={() => {
+                if (!selectedStream) return;
+                setMjpegError(false);
+                setFrameNonce(Date.now());
+                void onStart(selectedStream.id);
+              }}
+            >
+              Start Stream
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-danger"

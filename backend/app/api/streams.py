@@ -57,6 +57,16 @@ async def upload_video_stream(
     )
 
 
+@router.post("/sync-samples", response_model=StreamListResponse)
+def sync_sample_streams(
+    stream_service: StreamService = Depends(get_stream_service),
+) -> StreamListResponse:
+    """Discover and register any new video files inside `video/samples/`."""
+    stream_service.sync_sample_videos()
+    items = stream_service.list_streams()
+    return StreamListResponse(items=items, total=len(items))
+
+
 @router.get("/{stream_id}/status", response_model=StreamConnectionStatusResponse)
 def get_stream_status(
     stream_id: str,
@@ -98,6 +108,27 @@ async def stop_stream(
         }
     )
     return StreamActionResponse(stream=stream, message=f"Stream '{stream_id}' stopped.")
+
+
+@router.post("/{stream_id}/switch", response_model=StreamActionResponse)
+async def switch_active_stream(
+    stream_id: str,
+    stream_service: StreamService = Depends(get_stream_service),
+    ws_manager: WebSocketManager = Depends(get_ws_manager),
+) -> StreamActionResponse:
+    """Stop other running streams and start `stream_id` as the active stream."""
+    started, stopped = stream_service.switch_stream(stream_id)
+    for item in stopped:
+        await ws_manager.broadcast_json(
+            {"type": "stream_status", "stream": item.model_dump(mode="json")}
+        )
+    await ws_manager.broadcast_json(
+        {"type": "stream_status", "stream": started.model_dump(mode="json")}
+    )
+    return StreamActionResponse(
+        stream=started,
+        message=f"Switched active stream to '{stream_id}'.",
+    )
 
 
 @router.get("/{stream_id}/frame.jpg")

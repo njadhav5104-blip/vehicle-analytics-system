@@ -9,6 +9,8 @@ import {
   fetchVehicles,
   startStream,
   stopStream,
+  switchStream,
+  syncSampleStreams,
   uploadVideoStream,
 } from "./api/client";
 import { AnalyticsCharts } from "./components/AnalyticsCharts";
@@ -177,6 +179,38 @@ export function App() {
     }
   };
 
+  const handleSwitch = async (streamId: string) => {
+    setBusyAction(true);
+    setErrorBanner(null);
+    try {
+      const updated = await switchStream(streamId);
+      await refreshCore();
+      const status = await fetchStreamStatus(updated.id);
+      setStreamStatus(status);
+    } catch (err) {
+      setErrorBanner(extractErrorMessage(err));
+      await refreshCore();
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleSyncSamples = async () => {
+    setBusyAction(true);
+    setErrorBanner(null);
+    try {
+      const list = await syncSampleStreams();
+      setStreams(list);
+      if (!selectedStreamId && list.length > 0) {
+        setSelectedStreamId(list[0].id);
+      }
+    } catch (err) {
+      setErrorBanner(extractErrorMessage(err));
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
   const handleCreateRtsp = async (payload: { name: string; source_uri: string }) => {
     setBusyAction(true);
     setErrorBanner(null);
@@ -284,6 +318,8 @@ export function App() {
             busyAction={busyAction}
             onStart={handleStart}
             onStop={handleStop}
+            onSwitch={handleSwitch}
+            onSyncSamples={handleSyncSamples}
             onCreateRtsp={handleCreateRtsp}
             onUploadMp4={handleUploadMp4}
           />
