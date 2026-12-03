@@ -1,0 +1,43 @@
+# MediaMTX configuration for Real-Time Vehicle Analytics Pipeline
+logLevel: info
+logDestinations: [stdout]
+
+# Control API (used by backend to verify server/stream status)
+api: yes
+apiAddress: :9997
+
+# Allow MediaMTX API read/publish/playback from localhost and private Docker bridge subnets
+authInternalUsers:
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+    permissions:
+      - action: publish
+      - action: read
+      - action: playback
+      - action: api
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: publish
+      - action: read
+      - action: playback
+
+# RTSP server (primary ingestion endpoint for FFmpeg, OpenCV, and DeepStream)
+rtsp: yes
+rtspAddress: :8554
+rtspTransports: [tcp, udp]
+
+# HLS server (browser-friendly live playback for React dashboard)
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigins: ['*']
+
+# WebRTC (low-latency optional playback)
+webrtc: yes
+webrtcAddress: :8889
+
+paths:
+  all_others:
+    source: publisher

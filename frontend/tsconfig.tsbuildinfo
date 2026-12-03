@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/api/client.ts","./src/components/analyticscharts.tsx","./src/components/kpicards.tsx","./src/components/recentdetectionstable.tsx","./src/components/streampanel.tsx","./src/hooks/useanalyticssocket.ts","./src/types/analytics.ts"],"version":"5.9.3"}

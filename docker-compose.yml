@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vehicle_analytics}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${DOCKER_POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-vehicle_analytics}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mediamtx:
+    image: bluenviron/mediamtx:1
+    container_name: vas-mediamtx
+    restart: unless-stopped
+    volumes:
+      - ./video/mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "8554:8554"
+      - "8888:8888"
+      - "8889:8889"
+      - "9997:9997"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: vas-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mediamtx:
+        condition: service_started
+    environment:
+      APP_NAME: ${APP_NAME:-Real-Time Vehicle Analytics Pipeline}
+      APP_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      EXECUTION_MODE: cpu
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-vehicle_analytics}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DATABASE_URL: ""
+      RTSP_BASE_URL: rtsp://mediamtx:8554
+      DEFAULT_STREAM_ID: ${DEFAULT_STREAM_ID:-traffic-cam-01}
+      DEFAULT_RTSP_URL: rtsp://mediamtx:8554/traffic
+      FFMPEG_PATH: ffmpeg
+      MEDIAMTX_API_URL: http://mediamtx:9997
+      VIDEO_SAMPLES_DIR: video/samples
+      YOLO_MODEL_PATH: models/yolov8n.pt
+      DETECTION_CONFIDENCE: ${DETECTION_CONFIDENCE:-0.35}
+      COUNTING_LINE_START: ${COUNTING_LINE_START:-0.1,0.65}
+      COUNTING_LINE_END: ${COUNTING_LINE_END:-0.9,0.65}
+      FRAME_SKIP: ${FRAME_SKIP:-0}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models
+      - ./video/samples:/app/video/samples
+      - ./logs:/app/logs
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: vas-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+volumes:
+  pg_data:

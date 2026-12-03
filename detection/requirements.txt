@@ -1,0 +1,6 @@
+# Phase 5: Computer Vision (CPU Mode)
+# Install CPU PyTorch first on non-NVIDIA hosts:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+opencv-python>=4.10.0
+ultralytics>=8.3.0
+numpy>=2.0.0
