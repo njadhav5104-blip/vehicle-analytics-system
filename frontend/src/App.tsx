@@ -14,6 +14,7 @@ import {
   uploadVideoStream,
 } from "./api/client";
 import { AnalyticsCharts } from "./components/AnalyticsCharts";
+import { RadarIcon, RefreshIcon } from "./components/Icons";
 import { KpiCards } from "./components/KpiCards";
 import { RecentDetectionsTable } from "./components/RecentDetectionsTable";
 import { StreamPanel } from "./components/StreamPanel";
@@ -247,7 +248,9 @@ export function App() {
     <div className="app-shell">
       <header className="top-bar">
         <div className="brand">
-          <div className="brand-badge">VA</div>
+          <div className="brand-badge">
+            <RadarIcon width={22} height={22} />
+          </div>
           <div>
             <h1>Real-Time Vehicle Analytics</h1>
             <p className="brand-sub">
@@ -281,6 +284,7 @@ export function App() {
             <span
               className={`badge ${socketState === "connected" ? "badge-ok" : "badge-warn"}`}
             >
+              <span className={`badge-dot ${socketState === "connected" ? "pulse" : ""}`} />
               WS: {socketState}
             </span>
             <button
@@ -291,7 +295,8 @@ export function App() {
                 void refreshAnalytics();
               }}
             >
-              Refresh
+              <RefreshIcon width={14} height={14} />
+              <span>Refresh</span>
             </button>
           </div>
         </div>

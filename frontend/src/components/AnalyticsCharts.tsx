@@ -42,6 +42,15 @@ const VEHICLE_PAINT_HEX: Record<string, string> = {
   unknown: "#94a3b8",
 };
 
+const TOOLTIP_STYLE = {
+  backgroundColor: "rgba(10, 16, 30, 0.96)",
+  borderColor: "rgba(148, 163, 184, 0.25)",
+  borderRadius: "10px",
+  boxShadow: "0 12px 28px rgba(0, 0, 0, 0.55)",
+  color: "#f8fafc",
+  fontSize: "12px",
+};
+
 export function AnalyticsCharts({
   summary,
   startDate,
@@ -82,22 +91,52 @@ export function AnalyticsCharts({
             <span className="panel-subtitle">Total counts by class</span>
           </div>
           <div className="chart-box">
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={categoryData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
-                    color: "#f8fafc",
-                  }}
+            <ResponsiveContainer width="100%" height={224}>
+              <BarChart data={categoryData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="gradCar" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#4ade80" stopOpacity={0.95} />
+                    <stop offset="100%" stopColor="#16a34a" stopOpacity={0.75} />
+                  </linearGradient>
+                  <linearGradient id="gradBus" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.95} />
+                    <stop offset="100%" stopColor="#0284c7" stopOpacity={0.75} />
+                  </linearGradient>
+                  <linearGradient id="gradTruck" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fbbf24" stopOpacity={0.95} />
+                    <stop offset="100%" stopColor="#d97706" stopOpacity={0.75} />
+                  </linearGradient>
+                  <linearGradient id="gradMoto" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fb7185" stopOpacity={0.95} />
+                    <stop offset="100%" stopColor="#e11d48" stopOpacity={0.75} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.12)" vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  stroke="#94a3b8"
+                  fontSize={12}
+                  axisLine={false}
+                  tickLine={false}
                 />
-                <Bar dataKey="count" radius={[6, 6, 0, 0]}>
-                  {categoryData.map((entry) => (
-                    <Cell key={entry.key} fill={TYPE_COLORS[entry.key] ?? "#38bdf8"} />
-                  ))}
+                <YAxis
+                  stroke="#94a3b8"
+                  fontSize={12}
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "rgba(148, 163, 184, 0.08)" }} />
+                <Bar dataKey="count" radius={[7, 7, 0, 0]} maxBarSize={46}>
+                  {categoryData.map((entry) => {
+                    const gradMap: Record<string, string> = {
+                      car: "url(#gradCar)",
+                      bus: "url(#gradBus)",
+                      truck: "url(#gradTruck)",
+                      motorcycle: "url(#gradMoto)",
+                    };
+                    return <Cell key={entry.key} fill={gradMap[entry.key] ?? TYPE_COLORS[entry.key]} />;
+                  })}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -113,35 +152,29 @@ export function AnalyticsCharts({
             {colorData.length === 0 ? (
               <div className="chart-empty">No colour classifications recorded yet</div>
             ) : (
-              <ResponsiveContainer width="100%" height={220}>
+              <ResponsiveContainer width="100%" height={224}>
                 <PieChart>
                   <Pie
                     data={colorData}
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
-                    cy="50%"
-                    innerRadius={45}
+                    cy="47%"
+                    innerRadius={48}
                     outerRadius={78}
-                    paddingAngle={2}
+                    paddingAngle={3}
                   >
                     {colorData.map((entry) => (
                       <Cell
                         key={entry.key}
                         fill={VEHICLE_PAINT_HEX[entry.key] ?? "#94a3b8"}
-                        stroke="#0f172a"
+                        stroke="#0b1220"
                         strokeWidth={2}
                       />
                     ))}
                   </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#0f172a",
-                      borderColor: "#334155",
-                      color: "#f8fafc",
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: "12px", color: "#cbd5e1" }} />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: "#f8fafc" }} />
+                  <Legend wrapperStyle={{ fontSize: "12px", color: "#cbd5e1" }} iconType="circle" />
                 </PieChart>
               </ResponsiveContainer>
             )}
@@ -179,27 +212,35 @@ export function AnalyticsCharts({
           {dailyData.length === 0 ? (
             <div className="chart-empty">No historical daily data for the selected range</div>
           ) : (
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={dailyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
-                    color: "#f8fafc",
-                  }}
+            <ResponsiveContainer width="100%" height={232}>
+              <BarChart data={dailyData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.12)" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  stroke="#94a3b8"
+                  fontSize={12}
+                  axisLine={false}
+                  tickLine={false}
                 />
-                <Legend wrapperStyle={{ fontSize: "12px" }} />
-                <Bar dataKey="car" stackId="a" fill={TYPE_COLORS.car} name="Cars" />
-                <Bar dataKey="bus" stackId="a" fill={TYPE_COLORS.bus} name="Buses" />
-                <Bar dataKey="truck" stackId="a" fill={TYPE_COLORS.truck} name="Trucks" />
+                <YAxis
+                  stroke="#94a3b8"
+                  fontSize={12}
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "rgba(148, 163, 184, 0.08)" }} />
+                <Legend wrapperStyle={{ fontSize: "12px" }} iconType="circle" />
+                <Bar dataKey="car" stackId="a" fill={TYPE_COLORS.car} name="Cars" radius={[0, 0, 0, 0]} maxBarSize={54} />
+                <Bar dataKey="bus" stackId="a" fill={TYPE_COLORS.bus} name="Buses" maxBarSize={54} />
+                <Bar dataKey="truck" stackId="a" fill={TYPE_COLORS.truck} name="Trucks" maxBarSize={54} />
                 <Bar
                   dataKey="motorcycle"
                   stackId="a"
                   fill={TYPE_COLORS.motorcycle}
                   name="Motorcycles"
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={54}
                 />
               </BarChart>
             </ResponsiveContainer>

@@ -1,6 +1,15 @@
 import { FormEvent, useState } from "react";
 import { getStreamMjpegUrl } from "../api/client";
 import type { StreamConfig, StreamConnectionStatus } from "../types/analytics";
+import {
+  PlayIcon,
+  PlusIcon,
+  RefreshIcon,
+  ScanIcon,
+  StopIcon,
+  SwitchIcon,
+  VideoIcon,
+} from "./Icons";
 
 interface StreamPanelProps {
   streams: StreamConfig[];
@@ -58,28 +67,35 @@ export function StreamPanel({
   return (
     <section className="panel stream-panel">
       <div className="panel-header">
-        <div>
-          <h2>Live Video Stream & Controls</h2>
-          <p className="panel-subtitle">
-            RTSP / MP4 feed with YOLO bounding boxes, tracking IDs & counting line
-          </p>
+        <div className="panel-title-row">
+          <span className="panel-icon">
+            <VideoIcon width={17} height={17} />
+          </span>
+          <div>
+            <h2>Live Video Stream &amp; Controls</h2>
+            <p className="panel-subtitle">
+              RTSP / MP4 feed with YOLO bounding boxes, tracking IDs &amp; counting line
+            </p>
+          </div>
         </div>
         <div className="btn-group">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-sm"
             disabled={busyAction}
             onClick={() => void onSyncSamples()}
             title="Scan video/samples folder for new videos"
           >
-            Scan Videos
+            <ScanIcon width={14} height={14} />
+            <span>Scan Videos</span>
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-sm"
             onClick={() => setShowAddForm((prev) => !prev)}
           >
-            {showAddForm ? "Close Form" : "+ Add / Upload Source"}
+            <PlusIcon width={14} height={14} />
+            <span>{showAddForm ? "Close Form" : "Add / Upload"}</span>
           </button>
         </div>
       </div>
@@ -127,7 +143,7 @@ export function StreamPanel({
               />
             )}
             <button type="submit" className="btn btn-primary" disabled={busyAction}>
-              {busyAction ? "Saving..." : formTab === "upload" ? "Upload & Register" : "Register Stream"}
+              {busyAction ? "Saving..." : formTab === "upload" ? "Upload & Register" : "Register"}
             </button>
           </div>
         </form>
@@ -168,7 +184,8 @@ export function StreamPanel({
                 void onSwitch(selectedStream.id);
               }}
             >
-              Switch & Start
+              <SwitchIcon width={15} height={15} />
+              <span>Switch &amp; Start</span>
             </button>
           ) : (
             <button
@@ -182,7 +199,8 @@ export function StreamPanel({
                 void onStart(selectedStream.id);
               }}
             >
-              Start Stream
+              <PlayIcon width={15} height={15} />
+              <span>Start Stream</span>
             </button>
           )}
           <button
@@ -191,12 +209,19 @@ export function StreamPanel({
             disabled={!selectedStream || !isRunning || busyAction}
             onClick={() => selectedStream && void onStop(selectedStream.id)}
           >
-            Stop Stream
+            <StopIcon width={15} height={15} />
+            <span>Stop Stream</span>
           </button>
         </div>
       </div>
 
-      <div className="video-stage">
+      <div className={`video-stage ${isRunning ? "is-live" : ""}`}>
+        {selectedStream && (
+          <div className={`video-hud ${isRunning ? "live" : "idle"}`}>
+            <span className={`live-dot ${isRunning ? "pulse" : ""}`} />
+            <span>{isRunning ? "LIVE STREAM" : selectedStream.status.toUpperCase()}</span>
+          </div>
+        )}
         {selectedStream && isRunning && !mjpegError ? (
           <img
             key={`${selectedStream.id}-${frameNonce}`}
@@ -207,6 +232,9 @@ export function StreamPanel({
           />
         ) : (
           <div className="video-placeholder">
+            <div className="placeholder-icon">
+              <VideoIcon width={28} height={28} />
+            </div>
             <div className="placeholder-title">
               {selectedStream
                 ? isRunning
@@ -224,13 +252,14 @@ export function StreamPanel({
             {isRunning && mjpegError && (
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-sm"
                 onClick={() => {
                   setMjpegError(false);
                   setFrameNonce(Date.now());
                 }}
               >
-                Retry Video Preview
+                <RefreshIcon width={14} height={14} />
+                <span>Retry Video Preview</span>
               </button>
             )}
           </div>
@@ -240,12 +269,15 @@ export function StreamPanel({
       {selectedStream && (
         <div className="status-pills">
           <span className={`pill pill-${selectedStream.status}`}>
+            <span className={`pill-dot ${isRunning ? "pulse" : ""}`} />
             Pipeline: {selectedStream.status.toUpperCase()}
           </span>
           <span className={`pill ${streamStatus?.rtsp_reachable ? "pill-ok" : "pill-muted"}`}>
             RTSP: {streamStatus?.rtsp_reachable ? "Reachable" : "Offline"}
           </span>
-          <span className={`pill ${streamStatus?.mediamtx_api_reachable ? "pill-ok" : "pill-muted"}`}>
+          <span
+            className={`pill ${streamStatus?.mediamtx_api_reachable ? "pill-ok" : "pill-muted"}`}
+          >
             MediaMTX API: {streamStatus?.mediamtx_api_reachable ? "Connected" : "Offline"}
           </span>
           <span className={`pill ${streamStatus?.publisher_running ? "pill-ok" : "pill-muted"}`}>

@@ -85,8 +85,10 @@ export function RecentDetectionsTable({
             ) : (
               events.map((ev) => (
                 <tr key={ev.id}>
-                  <td className="mono">#{ev.id}</td>
-                  <td className="mono">ID-{ev.vehicle_id}</td>
+                  <td className="mono event-id">#{ev.id}</td>
+                  <td className="mono">
+                    <span className="track-chip">ID-{ev.vehicle_id}</span>
+                  </td>
                   <td>
                     <span className={`type-badge type-${ev.vehicle_type}`}>
                       {ev.vehicle_type.toUpperCase()}
@@ -102,14 +104,16 @@ export function RecentDetectionsTable({
                       <span className="muted">({Math.round(ev.color_confidence * 100)}%)</span>
                     </span>
                   </td>
-                  <td className="mono">{Math.round(ev.confidence * 100)}%</td>
+                  <td className="mono">
+                    <span className="conf-pill">{Math.round(ev.confidence * 100)}%</span>
+                  </td>
                   <td>
                     <span className={`dir-badge dir-${ev.direction}`}>
                       {ev.direction.toUpperCase()}
                     </span>
                   </td>
-                  <td className="mono">{ev.stream_id}</td>
-                  <td className="mono">{new Date(ev.timestamp).toLocaleString()}</td>
+                  <td className="mono stream-id-cell">{ev.stream_id}</td>
+                  <td className="mono muted">{new Date(ev.timestamp).toLocaleString()}</td>
                 </tr>
               ))
             )}
